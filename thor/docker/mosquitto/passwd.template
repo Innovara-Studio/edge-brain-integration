@@ -1,0 +1,6 @@
+# MQTT Password file template
+# Generate with: mosquitto_passwd -c passwd <username>
+# 
+# Example:
+# thor:password_hash_here
+# nano:password_hash_here

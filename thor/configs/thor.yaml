@@ -1,0 +1,38 @@
+node:
+  role: "thor"
+  node_id: "thor-001"
+
+edge_gateway:
+  grpc_port: 50051
+  grpc_host: "0.0.0.0"
+  mtls_enabled: true
+  ca_cert_path: "/etc/thor/certs/ca.crt"
+  server_cert_path: "/etc/thor/certs/thor.crt"
+  server_key_path: "/etc/thor/certs/thor.key"
+  registry_file: "/var/lib/thor-agent/registry.json"
+
+brain_core:
+  policy_version: "rule-v1"
+  command_interval_frames: 30  # 每 N 個 frame 下發一次指令
+  default_ttl_ms: 3000
+  model_version: "none"  # 先不使用模型
+
+event_exporter:
+  mqtt_host: "mosquitto"
+  mqtt_port: 8883
+  mqtt_tls: true
+  mqtt_username: "thor"
+  mqtt_password: "change_me"
+  topic_prefix: "nano"
+
+mqtt:
+  broker_host: "mosquitto"
+  broker_port: 8883
+  tls_enabled: true
+  ca_cert_path: "/etc/thor/certs/ca.crt"
+  client_cert_path: "/etc/thor/certs/thor.crt"
+  client_key_path: "/etc/thor/certs/thor.key"
+
+logging:
+  level: "INFO"
+  format: "json"

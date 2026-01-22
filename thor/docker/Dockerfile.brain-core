@@ -1,0 +1,17 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY thor/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# Copy proto and generate Python code
+COPY proto/ /app/proto/
+RUN python -m grpc_tools.protoc -I /app/proto --python_out=/app --grpc_python_out=/app /app/proto/edge.proto
+
+# Copy application code
+COPY thor/brain-core/ /app/
+COPY thor/configs/ /app/configs/
+
+CMD ["python", "main.py"]

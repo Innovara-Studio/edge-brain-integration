@@ -1,0 +1,26 @@
+[Unit]
+Description=Nano Agent - Edge Node Agent
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/nano-agent
+ExecStart=/usr/bin/python3 -m nano.src.main --config /etc/nano-agent/nano.yaml
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Security settings
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/nano-agent
+
+# Resource limits
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

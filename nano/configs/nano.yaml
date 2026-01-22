@@ -1,0 +1,28 @@
+node:
+  role: "nano"
+  device_id: "nano-001"
+  hw_profile: "unknown"   # 後續可填真實型號
+  fw_version: "0.1.0"
+
+network:
+  thor_host: "localhost"  # 請替換為實際的 THOR_HOST
+  grpc_port: 50051
+  mqtt_host: "localhost"  # 請替換為實際的 MQTT broker host
+  mqtt_tls_port: 8883
+
+security:
+  grpc_mtls_enabled: true
+  ca_cert_path: "/etc/nano/certs/ca.crt"
+  client_cert_path: "/etc/nano/certs/nano.crt"
+  client_key_path: "/etc/nano/certs/nano.key"
+
+mqtt:
+  username: "nano"
+  password: "change_me"
+  topic_prefix: "nano"
+
+runtime:
+  heartbeat_interval_sec: 5
+  safe_mode_on_disconnect: true
+  spool_dir: "/var/lib/nano-agent/spool"
+  max_heartbeat_failures: 3

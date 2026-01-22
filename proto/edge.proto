@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package edge;
+
+// 通用標頭
+message Header {
+  string device_id = 1;          // 裝置 ID（例如 "nano-001"）
+  string session_id = 2;         // 會話 ID（每次連線生成）
+  int64 ts_unix_ms = 3;          // Unix 時間戳（毫秒）
+  string fw_version = 4;         // 韌體版本
+  string hw_profile = 5;         // 硬體型號（例如 "unknown", "jetson-nano", "raspberry-pi-4"）
+}
+
+// 感測器幀
+message SensorFrame {
+  Header header = 1;
+  string modality = 2;           // 感測器類型（例如 "rgb", "depth", "imu"）
+  bytes payload = 3;              // 編碼後的資料（JPEG、raw bytes 等）
+  string encoding = 4;            // 編碼格式（例如 "jpeg", "raw", "h264"）
+  int32 width = 5;                // 影像寬度（如適用）
+  int32 height = 6;               // 影像高度（如適用）
+  float fps = 7;                  // 幀率
+  map<string, string> meta = 8;  // 額外元資料
+}
+
+// 裝置狀態
+message DeviceState {
+  Header header = 1;
+  float cpu_util = 2;             // CPU 使用率（0-100）
+  float mem_util = 3;             // 記憶體使用率（0-100）
+  float temp_c = 4;               // 溫度（攝氏）
+  float drop_rate = 5;            // 資料丟失率（0-1）
+  string net_state = 6;           // 網路狀態（"connected", "disconnected", "degraded"）
+  repeated string errors = 7;     // 錯誤列表
+}
+
+// 大腦指令
+message BrainCommand {
+  Header header = 1;
+  string command_type = 2;        // 指令類型（"set_mode", "actuate", "update_param", "emergency_stop"）
+  map<string, string> params = 3; // 指令參數
+  string safety_level = 4;        // 安全等級（"normal", "caution", "emergency_stop"）
+  int32 ttl_ms = 5;               // 存活時間（毫秒），必填
+  string trace_id = 6;            // 追蹤 ID（用於事件關聯）
+}
+
+// 大腦結果（nano 回覆）
+message BrainResult {
+  Header header = 1;
+  string result_type = 2;         // 結果類型（"ack", "nack", "error"）
+  float confidence = 3;           // 信心度（0-1，如適用）
+  map<string, string> outputs = 4; // 輸出資料（例如 latency_ms）
+  repeated string warnings = 5;   // 警告列表
+  string trace_id = 6;            // 對應的 trace_id
+}
+
+// 客戶端訊息（nano → thor）
+message ClientMsg {
+  oneof msg {
+    SensorFrame frame = 1;
+    DeviceState state = 2;
+    BrainResult result = 3;
+  }
+}
+
+// 伺服器訊息（thor → nano）
+message ServerMsg {
+  oneof msg {
+    BrainCommand command = 1;
+    BrainResult result = 2;
+  }
+}
+
+// Edge Bridge 服務
+service EdgeBridge {
+  // 雙向串流（主要資料通道）
+  rpc Stream(stream ClientMsg) returns (stream ServerMsg);
+
+  // 註冊（unary）
+  rpc Register(DeviceState) returns (BrainResult);
+
+  // 心跳（unary）
+  rpc Heartbeat(DeviceState) returns (BrainResult);
+}

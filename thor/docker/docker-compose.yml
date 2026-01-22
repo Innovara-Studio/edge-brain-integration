@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: thor-mosquitto
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/passwd:/mosquitto/config/passwd:ro
+      - ./mosquitto/certs:/mosquitto/config/certs:ro
+    networks:
+      - thor-network
+    restart: unless-stopped
+
+  edge-gateway:
+    build:
+      context: ../..
+      dockerfile: thor/docker/Dockerfile.edge-gateway
+    container_name: thor-edge-gateway
+    ports:
+      - "50051:50051"
+    volumes:
+      - ../../thor/configs:/app/configs:ro
+      - ../../thor/certs:/etc/thor/certs:ro
+      - thor-registry:/var/lib/thor-agent
+    environment:
+      - CONFIG_PATH=/app/configs/thor.yaml
+    networks:
+      - thor-network
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  brain-core:
+    build:
+      context: ../..
+      dockerfile: thor/docker/Dockerfile.brain-core
+    container_name: thor-brain-core
+    volumes:
+      - ../../thor/configs:/app/configs:ro
+    environment:
+      - CONFIG_PATH=/app/configs/thor.yaml
+    networks:
+      - thor-network
+    depends_on:
+      - edge-gateway
+    restart: unless-stopped
+
+  event-exporter:
+    build:
+      context: ../..
+      dockerfile: thor/docker/Dockerfile.event-exporter
+    container_name: thor-event-exporter
+    volumes:
+      - ../../thor/configs:/app/configs:ro
+      - ../../thor/certs:/etc/thor/certs:ro
+    environment:
+      - CONFIG_PATH=/app/configs/thor.yaml
+    networks:
+      - thor-network
+    depends_on:
+      - mosquitto
+      - edge-gateway
+    restart: unless-stopped
+
+networks:
+  thor-network:
+    driver: bridge
+
+volumes:
+  thor-registry:
+    driver: local
